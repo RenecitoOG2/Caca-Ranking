@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>💩 Caca-Ranking 3000</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px 12px 70px;font-family:'Trebuchet MS',system-ui,sans-serif;color:#f5e9dc;
+    background:radial-gradient(circle at 50% -10%, #4a3018, #1b120a 55%) fixed;min-height:100vh;overflow-x:hidden}
+  .app{max-width:720px;margin:0 auto;position:relative;z-index:2}
+
+  /* ---- LOGIN ---- */
+  .login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:radial-gradient(circle at 50% -10%, #4a3018, #1b120a 55%);z-index:50}
+  .login-box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:22px;
+    padding:32px 24px;max-width:380px;width:100%;text-align:center;backdrop-filter:blur(8px);
+    box-shadow:0 20px 60px #000a}
+  .login-box h1{font-size:clamp(22px,5vw,30px);margin:0 0 6px;color:#ffcf7a}
+  .login-box p.sub{margin:0 0 20px;color:#c9b39c;font-size:14px}
+  .login-box input{width:100%;padding:14px;border-radius:14px;border:1px solid #ffffff26;background:#00000040;
+    color:#f5e9dc;font-family:inherit;font-size:18px;text-align:center;letter-spacing:2px;text-transform:uppercase;
+    margin-bottom:12px;outline:none;transition:.2s}
+  .login-box input:focus{border-color:#ffcf7a;box-shadow:0 0 0 3px #ffcf7a33}
+  .login-box button{width:100%;padding:14px;border:none;border-radius:14px;font-family:inherit;font-size:17px;
+    font-weight:bold;color:#2b1600;cursor:pointer;background:linear-gradient(180deg,#ffd27a,#d9902f);
+    box-shadow:0 5px 0 #8a5313;transition:transform .08s,box-shadow .08s}
+  .login-box button:active{transform:translateY(4px);box-shadow:0 1px 0 #8a5313}
+  .login-error{color:#ff7c7c;font-size:13px;margin:10px 0 0;min-height:18px}
+
+  /* ---- HEADER ---- */
+  header{text-align:center;margin-bottom:18px}
+  h1{font-size:clamp(24px,6vw,38px);margin:0 0 4px;text-shadow:0 4px 0 #00000055,0 0 24px #ffb34755;
+    animation:flotar 3s ease-in-out infinite}
+  @keyframes flotar{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-6px) rotate(1deg)}}
+  .sub{margin:0 0 10px;color:#c9b39c;font-size:14px}
+  .user-badge{color:#ffcf7a;font-weight:bold}
+  .logout{color:#ff9c9c;text-decoration:none;font-weight:normal;font-size:13px;margin-left:6px}
+  .logout:hover{text-decoration:underline}
+
+  /* ---- PANELES ---- */
+  .panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;
+    padding:16px;margin-bottom:16px;backdrop-filter:blur(6px);box-shadow:0 10px 30px #00000055}
+  .panel h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:#ffcf7a;margin:16px 0 8px}
+  .panel h2:first-child{margin-top:0}
+
+  input[type=date]{width:100%;padding:11px;border-radius:12px;border:1px solid #ffffff26;
+    background:#00000040;color:#f5e9dc;font-size:16px;font-family:inherit}
+  input[type=range]{width:100%;accent-color:#c98a3c;height:36px;cursor:pointer}
+  .cantidad-valor{text-align:center;font-size:46px;font-weight:bold;color:#ffcf7a;line-height:1;
+    text-shadow:0 4px 0 #0006}
+  .cantidad-valor.pum{animation:pum .25s ease}
+  @keyframes pum{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+  .tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tipo{padding:14px 8px;border-radius:14px;border:2px solid #ffffff1f;background:#ffffff0d;color:#f5e9dc;
+    font-size:15px;font-weight:bold;cursor:pointer;transition:.2s;font-family:inherit}
+  .tipo small{display:block;font-weight:normal;font-size:11px;color:#c9b39c;margin-top:3px}
+  .tipo:hover{transform:translateY(-2px)}
+  .tipo.activo{border-color:#ffcf7a;background:#ffcf7a1a;box-shadow:0 0 20px #ffcf7a33}
+  .preview{text-align:center;margin-top:16px;font-size:14px;color:#c9b39c}
+  .preview b{color:#ffcf7a;font-size:20px}
+  .btn-grande{width:100%;margin-top:10px;padding:18px;border:none;border-radius:16px;font-family:inherit;
+    font-size:20px;font-weight:bold;color:#2b1600;cursor:pointer;
+    background:linear-gradient(180deg,#ffd27a,#d9902f);
+    box-shadow:0 6px 0 #8a5313,0 10px 24px #00000066;transition:transform .08s,box-shadow .08s}
+  .btn-grande:active{transform:translateY(5px);box-shadow:0 1px 0 #8a5313}
+  .btn-grande:disabled{opacity:.5;cursor:not-allowed}
+
+  /* ---- RANKING ---- */
+  .fila{margin-bottom:18px}
+  .fila-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:15px}
+  .pos{font-size:20px;width:28px;flex:none}
+  .nombre{flex:1;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .puntos{color:#ffcf7a;font-weight:bold;flex:none}
+  .barra{height:22px;border-radius:11px;background:#00000055;overflow:hidden;border:1px solid #ffffff14}
+  .barra-fill{height:100%;width:0;border-radius:11px;position:relative;overflow:hidden;
+    transition:width 1s cubic-bezier(.34,1.56,.64,1)}
+  .barra-fill::after{content:'';position:absolute;inset:0;
+    background:linear-gradient(90deg,transparent,#ffffff55,transparent);animation:brillo 2s linear infinite}
+  @keyframes brillo{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+  .detalle{font-size:12px;color:#c9b39c;margin-top:5px}
+  .fila.lider .nombre{animation:latido 1.5s ease-in-out infinite;transform-origin:left center}
+  @keyframes latido{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+
+  /* ---- HISTORIAL + COMENTARIOS ---- */
+  .reg{background:#ffffff08;border:1px solid #ffffff10;border-radius:14px;margin-bottom:10px;overflow:hidden}
+  .reg-header{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:14px;flex-wrap:wrap}
+  .reg-header .quien{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .reg-header .fecha{color:#c9b39c;font-size:12px;font-weight:normal}
+  .reg-header .pts{color:#ffcf7a;font-weight:bold;flex:none}
+  .reg-header .del{background:none;border:none;color:#ff7c7c;cursor:pointer;font-size:16px;
+    padding:2px 6px;border-radius:8px;flex:none}
+  .reg-header .del:hover{background:#ff7c7c22}
+  .comentarios{padding:0 12px 10px}
+  .comentario{display:flex;align-items:flex-start;gap:6px;padding:6px 0;border-top:1px solid #ffffff0d;
+    font-size:13px;line-height:1.35}
+  .comentario:first-child{border-top:none}
+  .comentario .autor{color:#ffcf7a;font-weight:bold;flex:none}
+  .comentario .texto{flex:1;word-wrap:break-word;overflow-wrap:anywhere}
+  .comentario .del-com{background:none;border:none;color:#ff7c7c99;cursor:pointer;font-size:12px;
+    padding:0 4px;border-radius:6px;flex:none}
+  .comentario .del-com:hover{background:#ff7c7c22;color:#ff7c7c}
+  .comentario-input{display:flex;gap:6px;margin-top:8px}
+  .comentario-input input{flex:1;padding:8px 10px;border-radius:10px;border:1px solid #ffffff26;
+    background:#00000040;color:#f5e9dc;font-family:inherit;font-size:13px;outline:none}
+  .comentario-input input:focus{border-color:#ffcf7a55}
+  .comentario-input button{padding:8px 12px;border-radius:10px;border:none;background:#ffffff14;
+    color:#f5e9dc;font-family:inherit;font-size:13px;cursor:pointer;transition:.15s}
+  .comentario-input button:hover{background:#ffffff24}
+  .vacio{color:#c9b39c;font-size:14px;text-align:center;padding:12px}
+  .btn-reset{width:100%;margin-top:12px;padding:11px;border-radius:12px;border:1px solid #ff7c7c55;
+    background:#ff7c7c14;color:#ff9c9c;font-family:inherit;font-size:14px;cursor:pointer;transition:.2s}
+  .btn-reset:hover{background:#ff7c7c28}
+
+  /* ---- LLUVIA + TOAST ---- */
+  #lluvia{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+  .caca{position:fixed;top:-70px;animation:caer linear forwards}
+  @keyframes caer{to{transform:translateY(115vh) rotate(720deg)}}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140px) scale(.8);
+    background:linear-gradient(180deg,#ffd27a,#d9902f);color:#2b1600;font-weight:bold;padding:14px 22px;
+    border-radius:16px;box-shadow:0 10px 30px #000a;z-index:10000;opacity:0;
+    transition:.35s cubic-bezier(.34,1.56,.64,1);max-width:90vw;text-align:center;font-size:15px;
+    line-height:1.4;pointer-events:none}
+  #toast small{font-weight:normal;font-size:12px;opacity:.8}
+  #toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <h1>💩 CACA-RANKING 3000</h1>
+    <p class="sub">Zona restringida · Solo Rene, Carlos y Angel</p>
+    <input id="inputCodigo" type="password" placeholder="CÓDIGO" autocomplete="off" maxlength="20">
+    <button id="btnEntrar">ENTRAR</button>
+    <p class="login-error" id="loginError"></p>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div class="app" id="appScreen" style="display:none">
+  <header>
+    <h1>💩 CACA-RANKING 3000</h1>
+    <p class="sub">
+      Conectado como <span class="user-badge" id="userBadge"></span>
+      <a href="#" class="logout" id="btnLogout">(salir)</a>
+    </p>
+  </header>
+
+  <section class="panel">
+    <h2>Registrar nueva caca</h2>
+    <label style="font-size:13px;color:#c9b39c">¿Cuándo?</label>
+    <input type="date" id="fecha">
+
+    <h2>¿Cuánta cantidad? (1-10)</h2>
+    <div class="cantidad-valor" id="cantidadValor"><span id="cantidadNum">5</span></div>
+    <input type="range" id="cantidad" min="1" max="10" value="5">
+
+    <h2>¿Cómo fue?</h2>
+    <div class="tipos">
+      <button class="tipo activo" data-tipo="solido">🧱 Sólido<small>2 + cantidad</small></button>
+      <button class="tipo" data-tipo="explosivo">💥 Explosivo<small>1 + cantidad</small></button>
+    </div>
+
+    <div class="preview">Vas a sumar: <b id="previewPts">7</b> pts</div>
+    <button class="btn-grande" id="btnRegistrar">¡REGISTRAR 💩!</button>
+  </section>
+
+  <section class="panel">
+    <h2>🏆 Ranking</h2>
+    <div id="ranking"></div>
+  </section>
+
+  <section class="panel">
+    <h2>📜 Últimos registros y comentarios</h2>
+    <div id="historial"></div>
+    <button class="btn-reset" id="btnReset">🗑️ Borrar TODOS los registros</button>
+  </section>
+</div>
+
+<div id="lluvia"></div>
+<div id="toast"></div>
+
+<script type="module">
+/* ============================================================
+   CONFIGURACIÓN FIREBASE (YA INSERTADA)
+   ============================================================ */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, deleteDoc, doc, updateDoc,
+  onSnapshot, query, orderBy, serverTimestamp, arrayUnion, runTransaction
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD4LgD0BBbwXUXoHmsQwtPVlpOVCzc2U",
+  authDomain: "caca-rankin.firebaseapp.com",
+  projectId: "caca-rankin",
+  storageBucket: "caca-rankin.firebasestorage.app",
+  messagingSenderId: "1044716240738",
+  appId: "1:1044716240738:web:472f8bc481130f374b123b",
+  measurementId: "G-P6MJ0HRSNC"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+const COLECCION = 'registros';
+
+/* ============================================================
+   USUARIOS Y CÓDIGOS
+   ============================================================ */
+const USUARIOS = {
+  'RENE2024':   { id: 'rene',   nombre: 'Rene',   emoji: '🦁' },
+  'CARLOS2024': { id: 'carlos', nombre: 'Carlos', emoji: '🐯' },
+  'ANGEL2024':  { id: 'angel',  nombre: 'Angel',  emoji: '🐺' }
+};
+const COLORES = { rene: '#ff9f43', carlos: '#5ed67a', angel: '#5ba9f0' };
+
+/* ============================================================
+   ESTADO
+   ============================================================ */
+let usuario = null;
+let registros = [];
+let tipoSel = 'solido';
+const borradores = {};
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hoy(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function fmtFecha(f){ if(!f) return ''; const [y,m,d]=f.split('-'); return `${d}/${m}/${y}`; }
+function calcPts(c,t){ return (t==='solido'?2:1)+c; }
+
+let toastTimer;
+function toast(html){
+  const t = $('toast'); t.innerHTML = html; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2700);
+}
+
+function plop(){
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+    const ctx = new AC(); const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(420, ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(75, ctx.currentTime+0.25);
+    g.gain.setValueAtTime(0.25, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.3);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime+0.32);
+    setTimeout(()=>ctx.close(), 600);
+  }catch(e){}
+}
+
+function lluvia(cantidad, emoji='💩'){
+  const n = Math.min(22, cantidad+4);
+  const cont = $('lluvia');
+  for(let i=0;i<n;i++){
+    const el = document.createElement('div');
+    el.className = 'caca';
+    el.textContent = Math.random()<0.15 ? '💨' : emoji;
+    el.style.left = Math.random()*96+'vw';
+    el.style.fontSize = (20+Math.random()*30)+'px';
+    el.style.animationDuration = (1.2+Math.random()*1.4)+'s';
+    el.style.animationDelay = (Math.random()*0.45)+'s';
+    cont.appendChild(el);
+    setTimeout(()=>el.remove(), 3600);
+  }
+}
+
+/* ============================================================
+   LOGIN
+   ============================================================ */
+function intentarLogin(){
+  const code = $('inputCodigo').value.trim().toUpperCase();
+  const u = USUARIOS[code];
+  if(!u){
+    $('loginError').textContent = '❌ Código incorrecto. Intenta otra vez.';
+    $('inputCodigo').value = '';
+    $('inputCodigo').focus();
+    return;
+  }
+  sessionStorage.setItem('cacaUserId', u.id);
+  arrancar(u);
+}
+
+function arrancar(u){
+  usuario = u;
+  $('loginScreen').style.display = 'none';
+  $('appScreen').style.display = 'block';
+  $('userBadge').textContent = `${usuario.emoji} ${usuario.nombre}`;
+  iniciarApp();
+}
+
+function cerrarSesion(){
+  sessionStorage.removeItem('cacaUserId');
+  location.reload();
+}
+
+/* ============================================================
+   RENDER: RANKING
+   ============================================================ */
+function renderRanking(){
+  const cont = $('ranking');
+  const stats = ['rene','carlos','angel'].map(id => {
+    const u = Object.values(USUARIOS).find(x => x.id === id);
+    const regs = registros.filter(r => r.jugadorId === id);
+    return {
+      ...u,
+      color: COLORES[id],
+      puntos: regs.reduce((a,r)=>a+r.puntos,0),
+      total: regs.length,
+      solidas: regs.filter(r=>r.tipo==='solido').length,
+      explosivas: regs.filter(r=>r.tipo==='explosivo').length
+    };
+  }).sort((a,b)=>b.puntos-a.puntos || b.total-a.total);
+
+  const max = Math.max(1, ...stats.map(s=>s.puntos));
+  const medallas = ['🥇','🥈','🥉'];
+
+  cont.innerHTML = stats.map((s,i)=>`
+    <div class="fila ${i===0 && s.puntos>0 ? 'lider' : ''}">
+      <div class="fila-top">
+        <span class="pos">${s.puntos>0 ? medallas[i] : '·'}</span>
+        <span class="nombre">${s.emoji} ${esc(s.nombre)}${s.id===usuario.id ? ' (tú)' : ''}</span>
+        <span class="puntos">${s.puntos} pts</span>
+      </div>
+      <div class="barra"><div class="barra-fill" data-w="${Math.round(s.puntos/max*100)}"
+        style="background:linear-gradient(90deg,${s.color},${s.color}bb)"></div></div>
+      <div class="detalle">${s.total} caca(s) · ${s.solidas} sólidas 🧱 · ${s.explosivas} explosivas 💥</div>
+    </div>
+  `).join('');
+
+  setTimeout(()=>{
+    cont.querySelectorAll('.barra-fill').forEach(b=>{ b.style.width = (b.dataset.w||0)+'%'; });
+  }, 60);
+}
+
+/* ============================================================
+   RENDER: HISTORIAL CON COMENTARIOS
+   ============================================================ */
+function renderHistorial(){
+  const active = document.activeElement;
+  let focusRegId = null, cursorPos = 0;
+  if(active && active.matches && active.matches('.com-input')){
+    focusRegId = active.dataset.regid;
+    cursorPos = active.selectionStart;
+  }
+
+  const cont = $('historial');
+  if(!registros.length){
+    cont.innerHTML = '<div class="vacio">Todavía no hay cacas registradas. ¡El ranking está limpio! 🧻</div>';
+    return;
+  }
+
+  cont.innerHTML = registros.map(r=>{
+    const j = Object.values(USUARIOS).find(x=>x.id===r.jugadorId) || {nombre:'?',emoji:'❓'};
+    const misPuntos = r.jugadorId === usuario.id;
+    const comentarios = Array.isArray(r.comentarios) ? r.comentarios : [];
+
+    const comsHtml = comentarios.map(c=>`
+      <div class="comentario">
+        <span class="autor">${c.autorEmoji || '💩'} ${esc(c.autorNombre)}:</span>
+        <span class="texto">${esc(c.texto)}</span>
+        ${c.autorId === usuario.id
+          ? `<button class="del-com" data-regid="${r.id}" data-comid="${c.id}" title="Borrar comentario">✕</button>`
+          : ''}
+      </div>
+    `).join('');
+
+    return `<div class="reg">
+      <div class="reg-header">
+        <span>${r.tipo==='solido' ? '🧱' : '💥'}</span>
+        <span class="quien">${j.emoji} <b>${esc(j.nombre)}</b>
+          <span class="fecha">${fmtFecha(r.fecha)}</span></span>
+        <span class="fecha">x${r.cantidad}</span>
+        <span class="pts">+${r.puntos}</span>
+        ${misPuntos
+          ? `<button class="del" data-id="${r.id}" title="Borrar registro">✕</button>`
+          : ''}
+      </div>
+      <div class="comentarios">
+        ${comsHtml || ''}
+        <div class="comentario-input">
+          <input class="com-input" type="text" maxlength="200"
+                 placeholder="Escribe un comentario..."
+                 data-regid="${r.id}"
+                 value="${esc(borradores[r.id] || '')}">
+          <button class="btn-enviar-com" data-regid="${r.id}">Enviar</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  cont.querySelectorAll('.del').forEach(btn=>{
+    btn.onclick = async ()=>{
+      if(!confirm('¿Borrar este registro? Se borrarán también sus comentarios.')) return;
+      try {
+        await deleteDoc(doc(db, COLECCION, btn.dataset.id));
+      } catch(e){ toast('❌ No se pudo borrar'); }
+    };
+  });
+
+  cont.querySelectorAll('.del-com').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const regId = btn.dataset.regid;
+      const comId = btn.dataset.comid;
+      try {
+        await runTransaction(db, async (tx)=>{
+          const ref = doc(db, COLECCION, regId);
+          const snap = await tx.get(ref);
+          if(!snap.exists()) return;
+          const data = snap.data();
+          const nuevos = (data.comentarios || []).filter(c => c.id !== comId);
+          tx.update(ref, { comentarios: nuevos });
+        });
+      } catch(e){ toast('❌ No se pudo borrar el comentario'); }
+    };
+  });
+
+  cont.querySelectorAll('.com-input').forEach(inp=>{
+    inp.oninput = () => { borradores[inp.dataset.regid] = inp.value; };
+    inp.onkeydown = (e) => {
+      if(e.key === 'Enter'){ e.preventDefault(); enviarComentario(inp.dataset.regid); }
+    };
+  });
+
+  cont.querySelectorAll('.btn-enviar-com').forEach(btn=>{
+    btn.onclick = () => enviarComentario(btn.dataset.regid);
+  });
+
+  if(focusRegId){
+    const el = cont.querySelector(`.com-input[data-regid="${focusRegId}"]`);
+    if(el){
+      el.focus();
+      try { el.setSelectionRange(cursorPos, cursorPos); } catch(e){}
+    }
+  }
+}
+
+/* ============================================================
+   ENVIAR COMENTARIO
+   ============================================================ */
+async function enviarComentario(regId){
+  const inp = document.querySelector(`.com-input[data-regid="${regId}"]`);
+  if(!inp) return;
+  const texto = inp.value.trim();
+  if(!texto) return;
+  if(texto.length > 200) { toast('⚠️ Máximo 200 caracteres'); return; }
+
+  const nuevoComentario = {
+    id: (crypto.randomUUID ? crypto.randomUUID() : (Date.now()+'-'+Math.random().toString(36).slice(2))),
+    autorId: usuario.id,
+    autorNombre: usuario.nombre,
+    autorEmoji: usuario.emoji,
+    texto: texto,
+    fecha: new Date().toISOString()
+  };
+
+  try {
+    await updateDoc(doc(db, COLECCION, regId), {
+      comentarios: arrayUnion(nuevoComentario)
+    });
+    borradores[regId] = '';
+    if(inp) inp.value = '';
+  } catch(e){
+    toast('❌ No se pudo enviar el comentario');
+  }
+}
+
+/* ============================================================
+   REGISTRAR CACA
+   ============================================================ */
+async function registrar(){
+  const btn = $('btnRegistrar');
+  btn.disabled = true;
+  try {
+    const fecha = $('fecha').value || hoy();
+    const cantidad = parseInt($('cantidad').value, 10);
+    const puntos = calcPts(cantidad, tipoSel);
+
+    await addDoc(collection(db, COLECCION), {
+      jugadorId: usuario.id,
+      fecha: fecha,
+      cantidad: cantidad,
+      tipo: tipoSel,
+      puntos: puntos,
+      createdAt: serverTimestamp(),
+      comentarios: []
+    });
+
+    plop();
+    lluvia(cantidad, tipoSel==='explosivo' ? '💨' : '💩');
+
+    const detalle = tipoSel==='solido'
+      ? `Sólido 🧱 → 2 + ${cantidad}`
+      : `Explosivo 💥 → 1 + ${cantidad}`;
+    toast(`¡${usuario.emoji} ${usuario.nombre} anotó ${puntos} pts!<br><small>${detalle} = ${puntos}</small>`);
+  } catch(e){
+    console.error(e);
+    toast('❌ Error al guardar. Revisa tu conexión o la config de Firebase.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ============================================================
+   PREVIEW
+   ============================================================ */
+function actualizarPreview(){
+  const c = parseInt($('cantidad').value, 10);
+  $('previewPts').textContent = calcPts(c, tipoSel);
+}
+
+/* ============================================================
+   INIT DE LA APP (una vez logueado)
+   ============================================================ */
+function iniciarApp(){
+  $('fecha').value = hoy();
+  $('fecha').max = hoy();
+
+  const slider = $('cantidad');
+  const num = $('cantidadNum');
+  const box = $('cantidadValor');
+  slider.addEventListener('input', ()=>{
+    num.textContent = slider.value;
+    box.classList.remove('pum'); void box.offsetWidth; box.classList.add('pum');
+    actualizarPreview();
+  });
+
+  document.querySelectorAll('.tipo').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.querySelectorAll('.tipo').forEach(b=>b.classList.remove('activo'));
+      btn.classList.add('activo');
+      tipoSel = btn.dataset.tipo;
+      actualizarPreview();
+    };
+  });
+
+  $('btnRegistrar').onclick = registrar;
+  $('btnLogout').onclick = (e)=>{ e.preventDefault(); cerrarSesion(); };
+
+  $('btnReset').onclick = async ()=>{
+    if(!registros.length) return;
+    if(!confirm('⚠️ ¿Borrar TODOS los registros de los 3 jugadores? Esto no se puede deshacer.')) return;
+    try {
+      await Promise.all(registros.map(r => deleteDoc(doc(db, COLECCION, r.id))));
+      toast('🧻 Todo limpio. ¡A empezar de nuevo!');
+    } catch(e){ toast('❌ Error al borrar'); }
+  };
+
+  actualizarPreview();
+
+  const q = query(collection(db, COLECCION), orderBy('createdAt', 'desc'));
+  onSnapshot(q,
+    (snapshot) => {
+      registros = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderRanking();
+      renderHistorial();
+    },
+    (err) => {
+      console.error(err);
+      toast('❌ Error de conexión con Firestore. Revisa reglas y config.');
+    }
+  );
+}
+
+/* ============================================================
+   ARRANQUE
+   ============================================================ */
+window.addEventListener('DOMContentLoaded', ()=>{
+  $('inputCodigo').addEventListener('keydown', e => {
+    if(e.key === 'Enter') intentarLogin();
+  });
+  $('btnEntrar').addEventListener('click', intentarLogin);
+  setTimeout(()=>$('inputCodigo').focus(), 100);
+
+  const savedId = sessionStorage.getItem('cacaUserId');
+  if(savedId){
+    const u = Object.values(USUARIOS).find(x => x.id === savedId);
+    if(u) arrancar(u);
+  }
+});
+</script>
+</body>
+</html>
