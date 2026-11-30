@@ -64,10 +64,10 @@
   .foto-upload {background:#ffffff0d; border:2px dashed #ffffff26; border-radius:14px; padding:20px;
     text-align:center; cursor:pointer; transition:.2s; margin-bottom:10px; position:relative; overflow:hidden}
   .foto-upload:hover {background:#ffffff14; border-color:#ffcf7a55}
-  .foto-upload input[type=file] {position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%}
+  .foto-upload input[type=file] {position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; z-index:10;}
   .foto-icon {font-size:30px; margin-bottom:6px}
   .foto-text {font-size:14px; color:#c9b39c}
-  .foto-preview {max-width:100%; max-height:180px; border-radius:10px; display:none; margin:0 auto; object-fit:contain;}
+  .foto-preview {max-width:100%; max-height:180px; border-radius:10px; display:none; margin:0 auto; object-fit:contain; position:relative; z-index:20;}
 
   .preview{text-align:center;margin-top:16px;font-size:14px;color:#c9b39c}
   .preview b{color:#ffcf7a;font-size:20px}
@@ -181,7 +181,7 @@
 
     <h2>📸 Foto (Opcional)</h2>
     <div class="foto-upload" id="fotoUpload">
-      <input type="file" id="fotoInput" accept="image/*" capture="environment">
+      <input type="file" id="fotoInput" accept="image/*">
       <div class="foto-icon" id="fotoIcon">📷</div>
       <div class="foto-text" id="fotoText">Haz clic o toca aquí para subir la foto de la evidencia</div>
       <img id="fotoPreview" class="foto-preview">
@@ -247,7 +247,7 @@ const COLORES = { rene: '#ff9f43', carlos: '#5ed67a', angel: '#5ba9f0' };
 let usuario = null;
 let registros = [];
 let tipoSel = 'solido';
-let fotoBase64 = null; // Guardará la imagen comprimida
+let fotoBase64 = null; 
 const borradores = {};
 
 /* ============================================================
@@ -293,44 +293,44 @@ function lluvia(cantidad, emoji='💩'){
 }
 
 /* ============================================================
-   COMPRESIÓN DE IMAGEN (Para no saturar Firestore)
+   COMPRESIÓN DE IMAGEN (Optimizada para móviles)
    ============================================================ */
 function comprimirImagen(file) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = (event) => {
-      const img = new Image();
-      img.src = event.target.result;
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        // Reducimos aún más el tamaño para evitar el límite de 1MB de Firestore
-        const MAX_WIDTH = 400; 
-        const MAX_HEIGHT = 400;
-        let width = img.width, height = img.height;
+    // Usamos createObjectURL, que es mucho más ligero en memoria que FileReader para fotos grandes
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    
+    img.onload = () => {
+      URL.revokeObjectURL(url); // Liberar memoria
+      
+      const canvas = document.createElement('canvas');
+      const MAX_SIZE = 300; // 300px es suficiente para la evidencia
+      let width = img.width, height = img.height;
 
-        if (width > height) {
-          if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
-        } else {
-          if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
-        }
-        canvas.width = width; canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        
-        // Calidad al 30% para que pese poquísimo
-        const base64 = canvas.toDataURL('image/jpeg', 0.3);
-        
-        // Verificación de seguridad extra
-        if (base64.length > 1048576) {
-          reject(new Error('La imagen sigue siendo muy pesada'));
-        } else {
-          resolve(base64);
-        }
-      };
-      img.onerror = (err) => reject(err);
+      if (width > height) {
+        if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; }
+      } else {
+        if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; }
+      }
+      
+      canvas.width = width; 
+      canvas.height = height;
+      
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      
+      // Calidad al 50% (con 300px, pesará unos 15-20KB máximo)
+      const base64 = canvas.toDataURL('image/jpeg', 0.5);
+      resolve(base64);
     };
-    reader.onerror = (err) => reject(err);
+    
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Error al cargar la imagen'));
+    };
+    
+    img.src = url;
   });
 }
 
@@ -354,7 +354,6 @@ function arrancar(u){
   $('appScreen').style.display = 'block';
   $('userBadge').textContent = `${usuario.emoji} ${usuario.nombre}`;
   
-  // Mostrar botón de borrar TODO solo si es Rene
   if (usuario.id === 'rene') {
     $('btnReset').style.display = 'block';
   } else {
@@ -422,7 +421,6 @@ function renderHistorial(){
     const j = Object.values(USUARIOS).find(x=>x.id===r.jugadorId) || {nombre:'?',emoji:'❓'};
     const comentarios = Array.isArray(r.comentarios) ? r.comentarios : [];
     
-    // Solo Rene puede ver la "X" para borrar registros ajenos, los demás solo los propios
     const puedeBorrarRegistro = (usuario.id === 'rene') || (r.jugadorId === usuario.id);
 
     const comsHtml = comentarios.map(c=>`
@@ -435,7 +433,6 @@ function renderHistorial(){
       </div>
     `).join('');
 
-    // HTML de la foto si existe
     const fotoHtml = r.foto ? `<img src="${r.foto}" class="reg-foto" alt="Evidencia">` : '';
 
     return `<div class="reg">
@@ -462,7 +459,6 @@ function renderHistorial(){
     </div>`;
   }).join('');
 
-  // Listeners: Borrar registro
   cont.querySelectorAll('.del').forEach(btn=>{
     btn.onclick = async ()=>{
       if(!confirm('¿Borrar este registro? Se borrarán también sus comentarios.')) return;
@@ -470,7 +466,6 @@ function renderHistorial(){
     };
   });
 
-  // Listeners: Borrar comentario
   cont.querySelectorAll('.del-com').forEach(btn=>{
     btn.onclick = async ()=>{
       const regId = btn.dataset.regid; const comId = btn.dataset.comid;
@@ -485,7 +480,6 @@ function renderHistorial(){
     };
   });
 
-  // Listeners: Escribir comentario
   cont.querySelectorAll('.com-input').forEach(inp=>{
     inp.oninput = () => { borradores[inp.dataset.regid] = inp.value; };
     inp.onkeydown = (e) => { if(e.key === 'Enter'){ e.preventDefault(); enviarComentario(inp.dataset.regid); } };
@@ -533,7 +527,6 @@ async function registrar(){
       createdAt: serverTimestamp(), comentarios: []
     };
 
-    // Si hay foto, la agregamos al registro
     if (fotoBase64) {
       nuevoRegistro.foto = fotoBase64;
     }
@@ -554,6 +547,7 @@ async function registrar(){
 
   } catch(e){
     console.error(e);
+    alert("Error detallado: " + e.message); // Para que veas si es algo de Firestore
     toast('❌ Error al guardar. Revisa tu conexión.');
   } finally {
     btn.disabled = false;
@@ -586,14 +580,13 @@ function iniciarApp(){
     };
   });
 
-  // Listener para la foto
   $('fotoInput').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if(!file) return;
     
-    // Cambiar texto mientras "carga"
     $('fotoIcon').style.display = 'none';
     $('fotoText').textContent = 'Comprimiendo imagen... ⏳';
+    $('fotoPreview').style.display = 'none';
 
     try {
       const base64 = await comprimirImagen(file);
@@ -615,7 +608,6 @@ function iniciarApp(){
   $('btnRegistrar').onclick = registrar;
   $('btnLogout').onclick = (e)=>{ e.preventDefault(); cerrarSesion(); };
 
-  // Borrar TODOS solo si es René (ya está oculto visualmente, pero doble validación)
   $('btnReset').onclick = async ()=>{
     if (usuario.id !== 'rene') return;
     if(!registros.length) return;
